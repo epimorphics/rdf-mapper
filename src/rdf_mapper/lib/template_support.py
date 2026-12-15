@@ -291,7 +291,7 @@ def process_resource_spec(name: str, rs: ResourceSpec, state: TemplateState) -> 
         _id =uri_expand(id_template, namespaces, state)[0]
         resource = URIRef(_id)
     state.backlinks[name] = resource
-    state.add_to_context("$parentID", str(resource))
+    state = state.child({"$parentID": str(resource)})
 
     # Use an assigned type or default
     type_template = rs.find_prop_defn("@type")
@@ -322,6 +322,7 @@ def process_resource_spec(name: str, rs: ResourceSpec, state: TemplateState) -> 
             print(f"Unexpected error processing property {prop} on row {state.get('$row')}")
             print(traceback.format_exc())
             raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {err}") from err
+    state = state.parent()
     return resource
 
 def process_property_value(resource: IdentifiedNode, prop: str, template: Any, state: TemplateState) -> None:

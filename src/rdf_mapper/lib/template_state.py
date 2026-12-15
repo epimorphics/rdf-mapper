@@ -61,6 +61,14 @@ class TemplateState:
         child.backlinks = self.backlinks
         return child
 
+    def parent(self) -> TemplateState:
+        """Return a new template state representing the parent context."""
+        parent_context = self.context.parents
+        parent = TemplateState(parent_context, self.dataset, self.spec,
+                               self.preserved_graphs, self.reconcile_stack, self.abort_on_error)
+        parent.backlinks = self.backlinks
+        return parent
+
     def with_context(self, context: dict) -> TemplateState:
         """Return a new template state which mirrors this but with a separate set of context bindings."""
         child = TemplateState(ChainMap(context), self.dataset, self.spec,
