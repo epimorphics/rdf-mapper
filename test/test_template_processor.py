@@ -509,6 +509,32 @@ class TestTemplateProcessor(unittest.TestCase):
             [self.row2], "guard_condition_false.ttl"
         )
 
+    def test_parentID_reset(self) -> None:
+        self.do_test(
+            MapperSpec({
+                "embedded":[{
+                    "name": "embedded",
+                    "properties": {
+                        "@id": "<{$parentID}#embedded-{crop}>"
+                    }
+                }],
+                "resources": [{
+                    "name": "Test",
+                    "properties": {
+                        "@id": "<http://example.com/{id}>",
+                        "p": {
+                            "name": "nested",
+                            "properties": {
+                                "@id": "<http://example.com/{id}#nested-{x}>"
+                            }
+                        },
+                        "q": "{croplink|map_to('embedded')}"
+                    }
+                }]
+            }, auto_declare=False),
+            [self.row1], "parentID_reset.ttl"
+        )
+
     def do_test(self, spec: MapperSpec, rows: list, expected: str | None) -> None:
         self.maxDiff = 5000
         output = StringIO("")
