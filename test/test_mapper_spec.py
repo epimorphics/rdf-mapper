@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from rdf_mapper.lib.mapper_spec import MapperSpec, ResourceModel, ResourceSpec
 
@@ -47,6 +48,15 @@ class TestMapperSpec(unittest.TestCase):
         })
         self.assertEqual(1, len(ms1.embedded_resources))
         self.assertIn("embedded", ms1.embedded_resources)
+
+    @patch("rdf_mapper.lib.mapper_spec._error")
+    def test_import_python_extensions(self, mock_error) -> None:
+        MapperSpec({
+            "imports": [
+                "bad_extensions.py"
+            ]
+        })
+        mock_error.assert_called()
 
 if __name__ == '__main__':
     unittest.main()

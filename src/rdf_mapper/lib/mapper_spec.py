@@ -135,8 +135,11 @@ class MapperSpec:
                 if spec:
                     module = importlib.util.module_from_spec(spec)
                     if spec.loader:
-                        sys.modules[name] = module
-                        spec.loader.exec_module(module)
+                        try:
+                            sys.modules[name] = module
+                            spec.loader.exec_module(module)
+                        except Exception as e:
+                            _error(f"Failed to execute module {module_name}: {e}")
                 else:
                     _error(f"Failed to load module {module_name}")
             else:
