@@ -23,7 +23,7 @@ With `delete` format the data is transformed as normal but the output will be a 
 
 If no output file is specified the transformed data will be written to stdout.
 
-With the `--abort-on-error` flag set, any errors that occur will prevent output being generated but the mapper will still process the whole input (so as to find all errors) then exit with an error status.
+With the `--abort-on-error` flag set, any non-fatal errors that occur will prevent output being generated but the mapper will still process the whole input (so as to find all errors) then exit with an error status. Extension functions should be written to raise a `ValueError` (or a subclass) for non-fatal errors - any other type of Exception will be treated as a fatal error.
 
 Errors and warnings will be logged to stderr and to `mapper.log`.
 
@@ -410,7 +410,8 @@ imports:
 Missing property values are not treated as errors, the corresponding property is simply omitted.
 
 Functions / function chains that return None are treated as if missing rather than as an error.
-If a function throws an error, this will be treated as an error.
+If a function throws a ValueError (or a subclass of ValueError), this will be treated as a non-fatal error which will result in the processor aborting only if the abort-on-errors flag is set.
+If a function throws any other type of exception, this will be treated as a fatal error which will result in the processor aborting regardless of the abort-on-errors flag sestting.
 
 All significant actions, such as reconciliation attempts and results are logged to a `mapper.log` file. Errors are  _also_ logged to stderr.
 

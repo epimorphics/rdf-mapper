@@ -319,10 +319,9 @@ def process_resource_spec(name: str, rs: ResourceSpec, state: TemplateState) -> 
                         raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {ex}") from ex
                     else:
                         logging.warning(f"Skipping {prop} on row {state.get('$row')} because {ex}")
-            except Exception as err:
-                print(f"Unexpected error processing property {prop} on row {state.get('$row')}")
-                print(traceback.format_exc())
-                raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {err}") from err
+            except Exception:
+                logging.error(f"Unexpected error processing property {prop} on row {state.get('$row')}")
+                raise
         return resource
     finally:
         state = state.parent()

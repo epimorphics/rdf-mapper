@@ -3,6 +3,7 @@ from io import StringIO
 
 from rdflib.term import URIRef
 
+from rdf_mapper.lib.function import register
 from rdf_mapper.lib.mapper_spec import MapperSpec
 from rdf_mapper.lib.template_processor import DEFAULT_GRAPH, TemplateProcessor
 
@@ -569,8 +570,36 @@ class TestTemplateProcessor(unittest.TestCase):
 
         self.assertIn("Aborting due to 3 errors", str(context.exception))
         self.assertEqual(proc.error_count, 3)
-        self.assertEqual(proc.row, 2)  # Processing stopped after first error
+        self.assertEqual(proc.row, 2)  # Processing does not stop after first error
         self.assertEqual(len(output.getvalue()), 0)  # No output written due to abort on error
+
+    def test_error_raised_when_fatal_error_encountered(self) -> None:
+        def fail(value, state) -> None:
+            raise RuntimeError("fatal error")
+        register("fail", fail)
+        spec = MapperSpec({
+            "resources": [{
+                "name": "Test",
+                "properties": {
+                    "@id": "<http://example.com/{id}>",
+                    "p": "{label|fail}"
+                }
+            }]
+        }, auto_declare=False)
+
+        output = StringIO("")
+        # Fatal errors should always abort processing, regardless of the abort_on_error flag
+        proc = TemplateProcessor(spec, "test", output, abort_on_error=False)
+        for row in [self.row2, self.row3]:
+            proc.process_row(row)
+
+        with self.assertRaises(RuntimeError) as context:
+            proc.finalize("update")
+
+        self.assertIn("Aborting due to fatal error", str(context.exception))
+        self.assertEqual(proc.error_count, 1)
+        self.assertEqual(proc.row, 1)  # Processing stops on fatal error
+        self.assertEqual(len(output.getvalue()), 0)  # No output written due to fatal error
 
     def test_no_abort_when_value_missing(self) -> None:
         spec = MapperSpec({
