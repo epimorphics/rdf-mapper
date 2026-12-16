@@ -8,6 +8,12 @@ This project is currently in pre-release and a new minor version increment MAY N
 
 ## Unreleased
 
+## [0.4.0] - 2026-12-16
+
+- Fix a problem where an extension file that fails to load does not result in the processor aborting (#81)
+- Changed handling of non-fatal errors in the processor. From this release a ValueError (or subclass) will be treated as a non-fatal error and will not abort processing (unless abort-on-error is true), any other error raised during processing will be treated as a fatal error that will terminate the processing. (#81)
+- Fixed an issue where the $parentID special variable was overwritten when processing properties using embedded resource templates (#82)
+
 ## [0.3.5] - 2026-05-15
 
 - Changed the handling of property value templates that generate a URI (i.e. ones that use `<` and `>` around them). In the case that the pattern between the angle brackets resulted in no values, the processor would add an automatically generated value. From this version, this behaviour is removed and if the pattern returns no values, no URIs will be generated.
