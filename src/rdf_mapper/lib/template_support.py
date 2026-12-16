@@ -291,38 +291,41 @@ def process_resource_spec(name: str, rs: ResourceSpec, state: TemplateState) -> 
         _id =uri_expand(id_template, namespaces, state)[0]
         resource = URIRef(_id)
     state.backlinks[name] = resource
-    state.add_to_context("$parentID", str(resource))
+    state = state.child({"$parentID": str(resource)})
 
-    # Use an assigned type or default
-    type_template = rs.find_prop_defn("@type")
-    if not type_template and state.spec.auto_declare:
-        type_template = "<{$datasetBase}/def/{$resourceID}>"
-        _id = uri_expand(type_template, namespaces, state)[0]
-        _record_implicit_class(name, _id, rs._model.comment, state)
-        type_uri = URIRef(_id)
-        state.add_to_graph((resource, RDF.type, type_uri))
-    elif type_template:
-        type_uri = URIRef(uri_expand(type_template, namespaces, state)[0])
-        state.add_to_graph((resource, RDF.type, type_uri))
+    try:
+        # Use an assigned type or default
+        type_template = rs.find_prop_defn("@type")
+        if not type_template and state.spec.auto_declare:
+            type_template = "<{$datasetBase}/def/{$resourceID}>"
+            _id = uri_expand(type_template, namespaces, state)[0]
+            _record_implicit_class(name, _id, rs._model.comment, state)
+            type_uri = URIRef(_id)
+            state.add_to_graph((resource, RDF.type, type_uri))
+        elif type_template:
+            type_uri = URIRef(uri_expand(type_template, namespaces, state)[0])
+            state.add_to_graph((resource, RDF.type, type_uri))
 
-    # Process the properties
-    for (prop, template) in rs.properties:
-        try:
-            process_property_value(resource, prop, template, state)
-        except MissingValueWarning as warn:
-            logging.warning(f"Skipping {prop} on row {state.get('$row')}: {warn}")
-        except ValueError as ex:
-            if prop != "<rdfs:comment>":
-                # The rdfs:comment guard is a kludge to reduce noise when auto declaring properties and classes
-                if state.abort_on_error:
-                    raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {ex}") from ex
-                else:
-                    logging.warning(f"Skipping {prop} on row {state.get('$row')} because {ex}")
-        except Exception as err:
-            print(f"Unexpected error processing property {prop} on row {state.get('$row')}")
-            print(traceback.format_exc())
-            raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {err}") from err
-    return resource
+        # Process the properties
+        for (prop, template) in rs.properties:
+            try:
+                process_property_value(resource, prop, template, state)
+            except MissingValueWarning as warn:
+                logging.warning(f"Skipping {prop} on row {state.get('$row')}: {warn}")
+            except ValueError as ex:
+                if prop != "<rdfs:comment>":
+                    # The rdfs:comment guard is a kludge to reduce noise when auto declaring properties and classes
+                    if state.abort_on_error:
+                        raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {ex}") from ex
+                    else:
+                        logging.warning(f"Skipping {prop} on row {state.get('$row')} because {ex}")
+            except Exception as err:
+                print(f"Unexpected error processing property {prop} on row {state.get('$row')}")
+                print(traceback.format_exc())
+                raise ValueError(f"Failed to process property {prop} on row {state.get('$row')}: {err}") from err
+        return resource
+    finally:
+        state = state.parent()
 
 def process_property_value(resource: IdentifiedNode, prop: str, template: Any, state: TemplateState) -> None:
     """Process a single property expansion."""

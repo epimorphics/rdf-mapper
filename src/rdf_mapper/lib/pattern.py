@@ -1,5 +1,5 @@
 import re
-from typing import Any, Callable, Iterable, Iterator, List, Mapping, Protocol
+from typing import Any, Callable, Iterable, Iterator, List, Mapping
 
 from rdflib import Literal
 from rdflib.term import Identifier
