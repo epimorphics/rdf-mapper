@@ -24,6 +24,7 @@ class TemplateProcessor:
         self.row = 0
         self.abort_on_error = abort_on_error
         self.error_count = 0
+        self.fatal_error = False
         self.context = self.spec.context.new_child({"$file": filename, "$row": None, "$graph": DEFAULT_GRAPH})
         self.state = TemplateState(self.context, self.dataset, self.spec, abort_on_error=self.abort_on_error)
         for one_off in spec.one_offs:
@@ -36,11 +37,18 @@ class TemplateProcessor:
         logging.error(f"Row {self.row}: {message}")
         self.error_count += 1
 
+    def log_fatal(self, message: str) -> None:
+        logging.critical(f"Row {self.row}: {message}")
+        self.error_count += 1
+        self.fatal_error = True
+
     def process_row(self, data: dict) -> Dataset:
         """
         Process one row of data returning current state of RDF store for test purposes,
         may be new graph just for this row.
         """
+        if self.fatal_error:
+            return self.dataset
         self.row += 1
         self.context["$row"] = self.row
         state = self.state.child(data)
@@ -51,10 +59,16 @@ class TemplateProcessor:
                 else:
                     try:
                         process_resource_spec(rspec.name, rspec, state)
-                    except Exception as resource_spec_error:
+                    except ValueError as resource_spec_error:
                         self.log_error(f"failed to process resource {rspec.name}: {resource_spec_error}")
-        except Exception as err:
+                    except Exception as fatal_error:
+                        self.log_fatal(
+                            f"Fatal error encountered processing resource {rspec.name} on row {self.row}: {fatal_error}")
+                        return self.dataset
+        except ValueError as err:
             self.log_error(f"processing failed with {err}")
+        except Exception as fatal_error:
+            self.log_fatal(f"Fatal error encountered processing row {self.row}: {fatal_error}")
         return self.dataset
 
     def bind_namespaces(self) -> None:
@@ -117,6 +131,9 @@ class TemplateProcessor:
         Finalize processing, writing output in the requested format.
         Returns True if successful, False if aborted due to errors.
         """
+        if self.fatal_error:
+            raise RuntimeError("Aborting due to fatal error")
+
         logging.info(f"Processed {self.row} lines")
         if self.error_count > 0:
             if self.abort_on_error:
